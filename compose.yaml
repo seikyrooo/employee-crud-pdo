@@ -1,0 +1,31 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8088:8000"
+    environment:
+      DB_HOST: db
+      DB_USER: karyawan
+      DB_PASS: ${DB_PASS:-karyawan}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Only the app can reach the database, its port is not published.
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: crud_karyawan
+      MARIADB_USER: karyawan
+      MARIADB_PASSWORD: ${DB_PASS:-karyawan}
+    volumes:
+      - data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  data:
